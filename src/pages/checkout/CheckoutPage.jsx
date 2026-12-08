@@ -18,13 +18,15 @@ import {
   TicketPercent,
   X,
   Tag,
+  ShoppingBag,
+  Loader2,
 } from "lucide-react";
 import OrderSuccessPopup from "../../modals/OrderSuccessPopup";
 
 const CheckoutPage = () => {
   /* ---------------- CONTEXT ---------------- */
   const { profile, updateProfile } = useProfile();
-  const { cartItems, product_list, clearCart } = useContext(StoreContext);
+  const { cartItems, product_list, clearCart, loading: productsLoading } = useContext(StoreContext);
   const { user } = useContext(AuthContext);
 
   /* ---------------- STATE ---------------- */
@@ -387,124 +389,175 @@ const CheckoutPage = () => {
         </div>
 
         {/* RIGHT: SUMMARY */}
-        <div className="bg-white rounded-2xl shadow-xl p-8 sticky top-24 min-w-0 overflow-hidden">
-          <h3 className="md:text-xl text-lg font-semibold mb-6 border-b border-gray-300 pb-6 content-font">🧾 Order Summary</h3>
-
-          {/* COUPON SECTION */}
-          <div className="mb-6">
-            {appliedCoupon ? (
-              <div className="flex items-center justify-between gap-3 bg-green-50 border border-green-200 rounded-xl px-4 py-3">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Tag size={16} className="text-green-600 shrink-0" />
-                  <div className="min-w-0">
-                    <p className="text-sm font-bold text-green-700 font-mono truncate">{appliedCoupon.code}</p>
-                    <p className="text-[11px] text-green-600 truncate">
-                      {appliedCoupon.name}
-                      {appliedCoupon.freeShipping ? " • Free shipping" : ""}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3 shrink-0">
-                  <span className="text-sm font-black text-green-600 whitespace-nowrap">-₹{appliedCoupon.discountAmount}</span>
-                  <button
-                    onClick={removeCoupon}
-                    className="p-1.5 hover:bg-green-100 rounded-lg text-green-700 transition-colors shrink-0"
-                    title="Remove coupon"
-                  >
-                    <X size={16} />
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div>
-                <div className="flex gap-2">
-                  <div className="flex-1 min-w-0 flex items-center gap-2 border border-gray-300 rounded-xl px-4 py-2.5 focus-within:border-yellow-500 transition-colors">
-                    <TicketPercent size={16} className="text-gray-400 shrink-0" />
-                    <input
-                      type="text"
-                      value={couponInput}
-                      onChange={(e) => {
-                        setCouponInput(e.target.value.toUpperCase());
-                        setCouponError("");
-                      }}
-                      onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), applyCoupon())}
-                      placeholder="Enter coupon code"
-                      className="w-full min-w-0 outline-none bg-transparent text-sm font-semibold uppercase tracking-wide"
-                      disabled={orderProducts.length === 0 || couponLoading}
-                    />
-                  </div>
-                  <button
-                    onClick={applyCoupon}
-                    disabled={couponLoading || orderProducts.length === 0}
-                    className="px-5 py-2.5 shrink-0 bg-yellow-500 hover:bg-yellow-600 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl text-sm font-bold transition-colors"
-                  >
-                    {couponLoading ? "..." : "Apply"}
-                  </button>
-                </div>
-                {couponError && (
-                  <p className="text-red-500 text-xs mt-2 font-medium break-words">{couponError}</p>
-                )}
-                {!couponError && orderProducts.length > 0 && (
-                  <p className="text-[11px] text-gray-400 mt-2">Have a coupon code? Apply it to get instant discount.</p>
-                )}
-              </div>
+        <div className="bg-white rounded-2xl shadow-xl p-5 md:p-8 sticky top-24 min-w-0 self-start">
+          {/* Header */}
+          <div className="flex items-center justify-between mb-5 border-b border-gray-200 pb-4">
+            <h3 className="text-lg md:text-xl font-bold content-font flex items-center gap-2">
+              <ShoppingBag size={20} className="text-yellow-500" /> Order Summary
+            </h3>
+            {orderProducts.length > 0 && (
+              <span className="text-xs font-bold bg-yellow-100 text-yellow-700 px-3 py-1 rounded-full">
+                {totalItems} item{totalItems !== 1 ? "s" : ""}
+              </span>
             )}
           </div>
 
-          <div className="md:max-h-[40vh] h-full overflow-y-auto overflow-x-hidden pr-1">
-            {orderProducts.length === 0 ? (
-              <p className="text-gray-500 text-center py-4">Your cart is empty</p>
-            ) : (
-              orderProducts.map((item) => (
-                <div key={item._id} className="flex justify-between gap-3 mb-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium text-[13px] md:text-sm break-words" title={item.name}>{item.name}</p>
-                    <p className="text-[13px] text-gray-500">Qty: {item.quantity}</p>
+          {/* COUPON SECTION */}
+          {orderProducts.length > 0 && (
+            <div className="mb-5">
+              {appliedCoupon ? (
+                <div className="bg-green-50 border border-green-200 rounded-xl p-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-9 h-9 rounded-lg bg-green-100 flex items-center justify-center shrink-0">
+                        <Tag size={16} className="text-green-600" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-green-700 font-mono truncate">{appliedCoupon.code}</p>
+                        <p className="text-[11px] text-green-600 truncate">
+                          {appliedCoupon.name}
+                          {appliedCoupon.freeShipping ? " • Free shipping" : ""}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="text-sm font-black text-green-600 whitespace-nowrap">-₹{appliedCoupon.discountAmount}</span>
+                      <button
+                        onClick={removeCoupon}
+                        className="p-1.5 hover:bg-green-100 rounded-lg text-green-700 transition-colors shrink-0"
+                        title="Remove coupon"
+                      >
+                        <X size={16} />
+                      </button>
+                    </div>
                   </div>
-                  <p className="font-semibold text-[#E5B236] text-[13px] md:text-sm shrink-0 whitespace-nowrap">₹{item.total}</p>
+                </div>
+              ) : (
+                <div>
+                  <div className="flex gap-2">
+                    <div className="flex-1 min-w-0 flex items-center gap-2 border-2 border-dashed border-yellow-300 bg-yellow-50/50 rounded-xl px-4 py-2.5 focus-within:border-yellow-500 transition-colors">
+                      <TicketPercent size={16} className="text-yellow-500 shrink-0" />
+                      <input
+                        type="text"
+                        value={couponInput}
+                        onChange={(e) => {
+                          setCouponInput(e.target.value.toUpperCase());
+                          setCouponError("");
+                        }}
+                        onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), applyCoupon())}
+                        placeholder="Coupon code"
+                        className="w-full min-w-0 outline-none bg-transparent text-sm font-semibold uppercase tracking-wide"
+                        disabled={couponLoading}
+                      />
+                    </div>
+                    <button
+                      onClick={applyCoupon}
+                      disabled={couponLoading}
+                      className="px-5 py-2.5 shrink-0 bg-yellow-500 hover:bg-yellow-600 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl text-sm font-bold transition-colors"
+                    >
+                      {couponLoading ? "..." : "Apply"}
+                    </button>
+                  </div>
+                  {couponError ? (
+                    <p className="text-red-500 text-xs mt-2 font-medium break-words flex items-start gap-1">
+                      <X size={12} className="mt-0.5 shrink-0" /> {couponError}
+                    </p>
+                  ) : (
+                    <p className="text-[11px] text-gray-400 mt-2">Have a coupon code? Apply it to get instant discount.</p>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ITEMS */}
+          <div className="max-h-72 overflow-y-auto overflow-x-hidden -mx-1 px-1 space-y-3">
+            {productsLoading && Object.keys(cartItems || {}).length > 0 ? (
+              <div className="flex flex-col items-center justify-center py-10 text-gray-400 gap-2">
+                <Loader2 size={22} className="animate-spin text-yellow-500" />
+                <p className="text-xs font-semibold">Loading your cart...</p>
+              </div>
+            ) : orderProducts.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-10 text-gray-400 gap-2">
+                <ShoppingBag size={28} className="text-gray-300" />
+                <p className="text-sm font-semibold">Your cart is empty</p>
+                <p className="text-xs">Add products to see them here</p>
+              </div>
+            ) : (
+              orderProducts.map((item, idx) => (
+                <div
+                  key={item._id}
+                  className={`flex items-center gap-3 pb-3 ${idx < orderProducts.length - 1 ? "border-b border-dashed border-gray-200" : ""}`}
+                >
+                  <div className="relative shrink-0">
+                    {item.image ? (
+                      <img
+                        src={item.image}
+                        alt={item.name}
+                        loading="lazy"
+                        className="w-14 h-14 object-cover rounded-xl border border-gray-200"
+                      />
+                    ) : (
+                      <div className="w-14 h-14 rounded-xl bg-gray-100 flex items-center justify-center text-gray-300">
+                        <ShoppingBag size={18} />
+                      </div>
+                    )}
+                    <span className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-yellow-500 text-white text-[10px] font-black rounded-full flex items-center justify-center">
+                      {item.quantity}
+                    </span>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-gray-800 line-clamp-2 leading-snug" title={item.name}>
+                      {item.name}
+                    </p>
+                    <p className="text-xs text-gray-400 mt-0.5">
+                      ₹{item.price} each{item.mrp > item.price ? ` • MRP ₹${item.mrp}` : ""}
+                    </p>
+                  </div>
+                  <p className="text-sm font-black text-gray-800 shrink-0 whitespace-nowrap">₹{item.total}</p>
                 </div>
               ))
             )}
           </div>
 
-          <div className="pt-4 mt-4 border-t border-gray-300">
-            <div className="space-y-2 font-medium">
-              <div className="flex justify-between gap-3">
-                <span className="min-w-0">Total Items:</span>
-                <span className="shrink-0">{totalItems}</span>
-              </div>
-              <div className="flex justify-between gap-3">
-                <span className="min-w-0">Subtotal:</span>
-                <span className="shrink-0">₹{totalPrice}</span>
-              </div>
-              <div className="flex justify-between gap-3 text-green-600">
-                <span className="min-w-0">Saved Amount (MRP):</span>
-                <span className="shrink-0">₹{savedAmount}</span>
-              </div>
-              {appliedCoupon && (
-                <div className="flex justify-between gap-3 text-green-600 font-semibold">
-                  <span className="min-w-0 break-words">Coupon Discount ({appliedCoupon.code}):</span>
-                  <span className="shrink-0 whitespace-nowrap">-₹{appliedCoupon.discountAmount}</span>
-                </div>
-              )}
-              <div className="flex justify-between gap-3">
-                <span className="min-w-0">Shipping Charges:</span>
-                <span className="text-green-600 font-semibold shrink-0">FREE</span>
-              </div>
+          {/* TOTALS */}
+          <div className="mt-5 bg-gray-50 rounded-2xl p-4 space-y-2.5 text-sm">
+            <div className="flex justify-between gap-3">
+              <span className="text-gray-500">Subtotal ({totalItems} items)</span>
+              <span className="font-semibold text-gray-800 shrink-0">₹{totalPrice}</span>
             </div>
-            <div className="flex justify-between items-baseline gap-3 border-t border-gray-300 mt-4 pt-4 font-bold text-[16px]">
-              <span className="min-w-0">Final Payable</span>
+            {savedAmount > 0 && (
+              <div className="flex justify-between gap-3">
+                <span className="text-gray-500">You save on MRP</span>
+                <span className="font-semibold text-green-600 shrink-0">₹{savedAmount}</span>
+              </div>
+            )}
+            {appliedCoupon && (
+              <div className="flex justify-between gap-3">
+                <span className="text-gray-500 min-w-0 break-words">
+                  Coupon <span className="font-mono font-bold text-green-700">{appliedCoupon.code}</span>
+                </span>
+                <span className="font-bold text-green-600 shrink-0 whitespace-nowrap">-₹{appliedCoupon.discountAmount}</span>
+              </div>
+            )}
+            <div className="flex justify-between gap-3">
+              <span className="text-gray-500">Shipping</span>
+              <span className="font-semibold text-green-600 shrink-0">FREE</span>
+            </div>
+
+            <div className="border-t border-gray-200 pt-3 mt-1 flex justify-between items-center gap-3">
+              <span className="font-bold text-gray-800">Final Payable</span>
               <div className="text-right shrink-0">
                 {couponDiscount > 0 && (
-                  <span className="block text-xs text-gray-400 line-through font-medium">₹{totalPrice}</span>
+                  <span className="block text-[11px] text-gray-400 line-through">₹{totalPrice}</span>
                 )}
-                <span className="text-[#E5B236]">₹{payableAmount}</span>
+                <span className="text-lg font-black text-[#E5B236]">₹{payableAmount}</span>
               </div>
             </div>
             {totalSavings > 0 && (
-              <div className="flex justify-between gap-3 mt-2 text-sm font-semibold text-green-600">
-                <span className="min-w-0">Total Savings:</span>
-                <span className="shrink-0">₹{totalSavings}</span>
+              <div className="flex justify-between gap-3 text-xs font-bold text-green-600 bg-green-50 -mx-4 px-4 py-2 rounded-b-2xl">
+                <span>Total Savings</span>
+                <span>₹{totalSavings}</span>
               </div>
             )}
           </div>
