@@ -3,6 +3,7 @@ import { useProfile } from "../../context/ProfileContext";
 import { StoreContext } from "../../context/StoreContext";
 import { AuthContext } from "../../context/AuthContext";
 import { createOrder } from "../../services/orderService";
+import { validateCoupon } from "../../services/couponService";
 import { toast } from "react-toastify";
 import {
   User,
@@ -14,13 +15,16 @@ import {
   CreditCard,
   Plus,
   Check,
+  TicketPercent,
+  X,
+  Tag,
 } from "lucide-react";
 import OrderSuccessPopup from "../../modals/OrderSuccessPopup";
 
 const CheckoutPage = () => {
   /* ---------------- CONTEXT ---------------- */
   const { profile, updateProfile } = useProfile();
-  const { cartItems, getTotalCartAmount, product_list, clearCart } = useContext(StoreContext);
+  const { cartItems, product_list, clearCart } = useContext(StoreContext);
   const { user } = useContext(AuthContext);
 
   /* ---------------- STATE ---------------- */
@@ -39,6 +43,12 @@ const CheckoutPage = () => {
 
   const [loading, setLoading] = useState(false);
   const [useSavedAddress, setUseSavedAddress] = useState(false); // Default to new address
+
+  /* ---------------- COUPON STATE ---------------- */
+  const [couponInput, setCouponInput] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState(null); // { code, name, discountType, discountValue, discountAmount, freeShipping, minOrderAmount }
+  const [couponLoading, setCouponLoading] = useState(false);
+  const [couponError, setCouponError] = useState("");
 
   /* ---------------- PREFILL FROM PROFILE OR AUTH USER ---------------- */
   useEffect(() => {
@@ -102,7 +112,93 @@ const CheckoutPage = () => {
   const totalMRP = orderProducts.reduce((sum, item) => sum + item.mrp * item.quantity, 0);
   const totalPrice = orderProducts.reduce((sum, item) => sum + item.total, 0);
   const savedAmount = totalMRP - totalPrice;
-  const totalAmount = getTotalCartAmount();
+  const couponDiscount = appliedCoupon?.discountAmount || 0;
+  const payableAmount = Math.max(0, totalPrice - couponDiscount);
+  const totalSavings = totalMRP - payableAmount;
+
+  /* ---------------- COUPON HANDLERS ---------------- */
+  const couponPayload = () => ({
+    code: couponInput.trim(),
+    items: orderProducts.map((p) => ({
+      productId: p._id,
+      quantity: p.quantity,
+      price: p.price,
+    })),
+    customerEmail: form.email || undefined,
+    customerName: form.name || undefined,
+  });
+
+  const applyCoupon = async () => {
+    if (!couponInput.trim()) {
+      setCouponError("Please enter a coupon code");
+      return;
+    }
+    if (orderProducts.length === 0) {
+      setCouponError("Your cart is empty");
+      return;
+    }
+    setCouponLoading(true);
+    setCouponError("");
+    try {
+      const res = await validateCoupon(couponPayload());
+      if (res.data.valid) {
+        setAppliedCoupon({
+          code: res.data.coupon.code,
+          name: res.data.coupon.name,
+          discountType: res.data.coupon.discountType,
+          discountValue: res.data.coupon.discountValue,
+          discountAmount: res.data.discountAmount,
+          freeShipping: res.data.coupon.freeShipping,
+          minOrderAmount: res.data.coupon.minOrderAmount,
+        });
+        setCouponInput("");
+        toast.success(`Coupon ${res.data.coupon.code} applied! You save ₹${res.data.discountAmount}`);
+      } else {
+        setCouponError(res.data.message || "Invalid coupon code");
+      }
+    } catch (err) {
+      setCouponError(err.response?.data?.message || "Could not validate coupon. Please try again.");
+    } finally {
+      setCouponLoading(false);
+    }
+  };
+
+  const removeCoupon = () => {
+    setAppliedCoupon(null);
+    setCouponError("");
+    setCouponInput("");
+    toast.info("Coupon removed");
+  };
+
+  // Re-validate the applied coupon if the cart or email changes
+  useEffect(() => {
+    if (!appliedCoupon || orderProducts.length === 0) return;
+    const t = setTimeout(async () => {
+      try {
+        const res = await validateCoupon({
+          code: appliedCoupon.code,
+          items: orderProducts.map((p) => ({
+            productId: p._id,
+            quantity: p.quantity,
+            price: p.price,
+          })),
+          customerEmail: form.email || undefined,
+        });
+        if (res.data.valid) {
+          setAppliedCoupon((prev) =>
+            prev ? { ...prev, discountAmount: res.data.discountAmount } : prev
+          );
+        } else {
+          setAppliedCoupon(null);
+          toast.warning(`Coupon ${appliedCoupon.code} is no longer applicable: ${res.data.message}`);
+        }
+      } catch {
+        // silently keep the coupon; server re-validates at order placement
+      }
+    }, 400);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [JSON.stringify(orderProducts.map((p) => [p._id, p.quantity])), form.email]);
 
   const [showOrderSuccessPopup, setShowOrderSuccessPopup] = useState(false);
 
@@ -128,7 +224,7 @@ const CheckoutPage = () => {
           quantity: p.quantity,
           price: p.price,
         })),
-        totalAmount,
+        couponCode: appliedCoupon?.code || undefined,
       });
 
       setForm({ name: "", email: "", phone: "", address: "", city: "", postalCode: "" });
@@ -139,10 +235,17 @@ const CheckoutPage = () => {
 
       // Clear cart immediately after order is placed
       clearCart();
+      setAppliedCoupon(null);
+      setCouponInput("");
+      setCouponError("");
 
     } catch (error) {
 
-      toast.error("❌ Order failed. Please try again.");
+      toast.error(error.response?.data?.message || "❌ Order failed. Please try again.");
+      // Coupon may have become invalid — clear it so the user can retry
+      if (appliedCoupon) {
+        setAppliedCoupon(null);
+      }
     } finally {
 
       setLoading(false);
@@ -287,6 +390,67 @@ const CheckoutPage = () => {
         <div className="bg-white rounded-2xl shadow-xl p-8 sticky top-24">
           <h3 className="md:text-xl text-lg font-semibold mb-6 border-b border-gray-300 pb-6 content-font">🧾 Order Summary</h3>
 
+          {/* COUPON SECTION */}
+          <div className="mb-6">
+            {appliedCoupon ? (
+              <div className="flex items-center justify-between bg-green-50 border border-green-200 rounded-xl px-4 py-3">
+                <div className="flex items-center gap-2">
+                  <Tag size={16} className="text-green-600" />
+                  <div>
+                    <p className="text-sm font-bold text-green-700 font-mono">{appliedCoupon.code}</p>
+                    <p className="text-[11px] text-green-600">
+                      {appliedCoupon.name}
+                      {appliedCoupon.freeShipping ? " • Free shipping" : ""}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className="text-sm font-black text-green-600">-₹{appliedCoupon.discountAmount}</span>
+                  <button
+                    onClick={removeCoupon}
+                    className="p-1.5 hover:bg-green-100 rounded-lg text-green-700 transition-colors"
+                    title="Remove coupon"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div>
+                <div className="flex gap-2">
+                  <div className="flex-1 flex items-center gap-2 border border-gray-300 rounded-xl px-4 py-2.5 focus-within:border-yellow-500 transition-colors">
+                    <TicketPercent size={16} className="text-gray-400 shrink-0" />
+                    <input
+                      type="text"
+                      value={couponInput}
+                      onChange={(e) => {
+                        setCouponInput(e.target.value.toUpperCase());
+                        setCouponError("");
+                      }}
+                      onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), applyCoupon())}
+                      placeholder="Enter coupon code"
+                      className="w-full outline-none bg-transparent text-sm font-semibold uppercase tracking-wide"
+                      disabled={orderProducts.length === 0 || couponLoading}
+                    />
+                  </div>
+                  <button
+                    onClick={applyCoupon}
+                    disabled={couponLoading || orderProducts.length === 0}
+                    className="px-5 py-2.5 bg-yellow-500 hover:bg-yellow-600 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl text-sm font-bold transition-colors"
+                  >
+                    {couponLoading ? "..." : "Apply"}
+                  </button>
+                </div>
+                {couponError && (
+                  <p className="text-red-500 text-xs mt-2 font-medium">{couponError}</p>
+                )}
+                {!couponError && orderProducts.length > 0 && (
+                  <p className="text-[11px] text-gray-400 mt-2">Have a coupon code? Apply it to get instant discount.</p>
+                )}
+              </div>
+            )}
+          </div>
+
           <div className="md:max-h-[40vh] h-full overflow-y-scroll">
             {orderProducts.length === 0 ? (
               <p className="text-gray-500 text-center py-4">Your cart is empty</p>
@@ -309,15 +473,40 @@ const CheckoutPage = () => {
                 <span>Total Items:</span>
                 <span>{totalItems}</span>
               </div>
+              <div className="flex justify-between">
+                <span>Subtotal:</span>
+                <span>₹{totalPrice}</span>
+              </div>
               <div className="flex justify-between text-green-600">
-                <span>Saved Amount:</span>
+                <span>Saved Amount (MRP):</span>
                 <span>₹{savedAmount}</span>
               </div>
+              {appliedCoupon && (
+                <div className="flex justify-between text-green-600 font-semibold">
+                  <span>Coupon Discount ({appliedCoupon.code}):</span>
+                  <span>-₹{appliedCoupon.discountAmount}</span>
+                </div>
+              )}
+              <div className="flex justify-between">
+                <span>Shipping Charges:</span>
+                <span className="text-green-600 font-semibold">FREE</span>
+              </div>
             </div>
-            <div className="flex justify-between border-t border-gray-300 mt-4 pt-4 font-bold text-[16px]">
-              <span>Total Payable</span>
-              <span className="text-[#E5B236]">₹{totalAmount}</span>
+            <div className="flex justify-between items-baseline border-t border-gray-300 mt-4 pt-4 font-bold text-[16px]">
+              <span>Final Payable</span>
+              <div className="text-right">
+                {couponDiscount > 0 && (
+                  <span className="block text-xs text-gray-400 line-through font-medium">₹{totalPrice}</span>
+                )}
+                <span className="text-[#E5B236]">₹{payableAmount}</span>
+              </div>
             </div>
+            {totalSavings > 0 && (
+              <div className="flex justify-between mt-2 text-sm font-semibold text-green-600">
+                <span>Total Savings:</span>
+                <span>₹{totalSavings}</span>
+              </div>
+            )}
           </div>
         </div>
       </div>

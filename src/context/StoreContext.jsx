@@ -1,4 +1,4 @@
-import { createContext, useState, useEffect, useMemo, useContext } from "react";
+import { createContext, useState, useEffect, useMemo, useCallback, useContext } from "react";
 import axiosInstance from "../api/axiosInstance";
 
 import { toast } from "react-toastify";
@@ -32,7 +32,10 @@ const StoreContextProvider = (props) => {
   const fetchProducts = async () => {
     try {
       setLoading(true);
-      const response = await axiosInstance.get("/products");
+      // Fetch the full catalog once — filtering/search/sort run client-side
+      const response = await axiosInstance.get("/products", {
+        params: { limit: "all" },
+      });
       // Handle both old format (array) and new format (object with products key)
       const productsData = response.data.products || response.data;
       // Ensure productsData is an array
@@ -107,7 +110,7 @@ const StoreContextProvider = (props) => {
     }
   };
 
-  const saveCartToBackend = async (items) => {
+  const saveCartToBackend = useCallback(async (items) => {
     if (!user) return;
     try {
       const itemsArray = Object.keys(items).map((productId) => ({
@@ -118,7 +121,7 @@ const StoreContextProvider = (props) => {
     } catch (error) {
       console.error("Failed to save cart:", error);
     }
-  };
+  }, [user]);
 
   useEffect(() => {
     const savedCart = localStorage.getItem("cartItems");
@@ -129,7 +132,7 @@ const StoreContextProvider = (props) => {
     if (user) fetchCart();
   }, [user]);
 
-  const addToCart = (product) => {
+  const addToCart = useCallback((product) => {
     setCartItems((prev) => {
       const updated = { ...prev, [product._id]: (prev[product._id] || 0) + 1 };
       localStorage.setItem("cartItems", JSON.stringify(updated));
@@ -137,13 +140,13 @@ const StoreContextProvider = (props) => {
       return updated;
     });
     toast.success(`${product.name} added to cart!`, { autoClose: 2000 });
-  };
+  }, [saveCartToBackend]);
 
-  const removeFromCart = (product, removeAll = false) => {
+  const removeFromCart = useCallback((product, removeAll = false) => {
     const id = product._id;
     setCartItems((prev) => {
       let updated = { ...prev };
-      if (removeAll) { delete updated[id]; } 
+      if (removeAll) { delete updated[id]; }
       else {
         updated[id] = Math.max((updated[id] || 0) - 1, 0);
         if (updated[id] === 0) delete updated[id];
@@ -153,9 +156,9 @@ const StoreContextProvider = (props) => {
       return updated;
     });
     toast.error(`${product.name} removed!`);
-  };
+  }, [saveCartToBackend]);
 
-  const clearCart = () => {
+  const clearCart = useCallback(() => {
     if (window.confirm("Clear entire cart?")) {
       const updated = {};
       setCartItems(updated);
@@ -163,16 +166,16 @@ const StoreContextProvider = (props) => {
       saveCartToBackend(updated);
       toast.info("Cart cleared");
     }
-  };
+  }, [saveCartToBackend]);
 
-  const getTotalCartAmount = () => {
+  const getTotalCartAmount = useCallback(() => {
     let total = 0;
     for (const id in cartItems) {
       const product = products.find((p) => p._id === id);
       if (product) total += product.price * cartItems[id];
     }
     return total;
-  };
+  }, [cartItems, products]);
 
   // Memoize category order map for performance
   const categoryOrderMap = useMemo(() => {
@@ -241,9 +244,13 @@ const StoreContextProvider = (props) => {
 
 
 
-  const categoryOptions = ["All", ...new Set(categories.map(cat => typeof cat === 'object' ? cat.name : cat))];
+  const categoryOptions = useMemo(
+    () => ["All", ...new Set(categories.map(cat => typeof cat === 'object' ? cat.name : cat))],
+    [categories]
+  );
 
-  const contextValue = {
+  // Memoize so consumers only re-render when an actual value changes
+  const contextValue = useMemo(() => ({
     menuOpen, setMenuOpen,
     showFilter, setShowFilter,
     products,
@@ -262,7 +269,12 @@ const StoreContextProvider = (props) => {
     filterSearch, setFilterSearch,
     minStarRating, setMinStarRating,
     loading, setLoading,
-  };
+  }), [
+    menuOpen, showFilter, products, filteredProducts, categories, categoryOptions,
+    cartItems, selectedCategory, sortOrder, priceRange, filterSearch,
+    minStarRating, loading,
+    clearCart, addToCart, removeFromCart, getTotalCartAmount,
+  ]);
 
 
   return (

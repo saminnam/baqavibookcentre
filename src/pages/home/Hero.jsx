@@ -1,7 +1,8 @@
-import React, { useEffect, useRef, useState } from "react";
-import axios from "axios";
-import OfferHeroSection from "./OfferHeroSection";
+import React, { lazy, Suspense, useEffect, useRef, useState } from "react";
 import axiosInstance from "../../api/axiosInstance";
+
+// Swiper-based panel is below-the-fold / desktop-only: defer its chunk
+const OfferHeroSection = lazy(() => import("./OfferHeroSection"));
 
 const Hero = () => {
   const [isMobile, setIsMobile] = useState(false);
@@ -148,11 +149,14 @@ const Hero = () => {
               onMouseDown={(e) => handleStart(e.pageX)}
               onTouchStart={(e) => handleStart(e.touches[0].clientX)}
             >
-              {heroSlides.map((slide) => (
+              {heroSlides.map((slide, index) => (
                 <div className="slide" key={slide._id}>
                   <img
                     src={isMobile ? slide.mobileImg : slide.desktopImg}
                     alt={slide.title}
+                    loading={index === 0 ? "eager" : "lazy"}
+                    fetchPriority={index === 0 ? "high" : "auto"}
+                    decoding="async"
                     className="object-contain h-full md:h-[500px]"
                   />
                 </div>
@@ -175,7 +179,9 @@ const Hero = () => {
         )}
       </div>
       <div className="md:w-[45%] lg:block hidden w-full overflow-hidden">
-        <OfferHeroSection />
+        <Suspense fallback={null}>
+          <OfferHeroSection />
+        </Suspense>
       </div>
     </section>
   );

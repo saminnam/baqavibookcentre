@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import logo from "../assets/images/logo-bg.png";
 import { Facebook, Instagram, Youtube } from "lucide-react";
-import { FaWhatsapp } from "react-icons/fa";
+import WhatsAppIcon from "./WhatsAppIcon";
 import axiosInstance from "../api/axiosInstance";
 
 const Footer = () => {
@@ -213,7 +213,7 @@ const Footer = () => {
                   rel="noreferrer"
                   className="group w-9 h-9 rounded-full border border-gray-300 flex items-center justify-center transition-all duration-300 hover:border-black transition-all duration-300"
                 >
-                  <FaWhatsapp
+                  <WhatsAppIcon
                     size={18}
                     className="text-white group-hover:text-black transition-all duration-300"
                   />

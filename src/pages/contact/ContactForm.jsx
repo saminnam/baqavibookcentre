@@ -13,6 +13,7 @@ import {
   Youtube,
   Loader2,
 } from "lucide-react";
+import WhatsAppIcon from "../../components/WhatsAppIcon";
 
 // ZOD SCHEMA
 const contactSchema = z.object({
@@ -246,7 +247,7 @@ const ContactForm = () => {
                         rel="noopener noreferrer"
                         className="w-10 h-10 bg-gray-700 text-white flex items-center justify-center rounded-full transition duration-300 hover:bg-green-500 transform hover:-translate-y-1"
                       >
-                        <i class="fa-brands fa-whatsapp"></i>
+                        <WhatsAppIcon size={20} />
                       </a>
                     )}
                     {contactInfo?.whatsappChannel && (

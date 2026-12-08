@@ -1,8 +1,9 @@
-import { useContext } from "react";
+import React, { useContext } from "react";
 import { StoreContext } from "../context/StoreContext";
 import { Link } from "react-router-dom";
 
-const ProductCard = ({ product }) => {
+// Memoized: product cards re-render only when their own product/cart state changes
+const ProductCard = React.memo(({ product }) => {
   const { addToCart } = useContext(StoreContext);
   const inStock = Number(product.stock) > 0;
   const isHidden = product?.status === "inactive";
@@ -15,6 +16,7 @@ const ProductCard = ({ product }) => {
             src={product.image}
             alt={product.name}
             loading="lazy"
+            decoding="async"
             className={`w-full h-48 object-cover rounded-md mb-3 transition ${
               isHidden ? "filter blur-[2px] opacity-70 scale-[1.02]" : ""
             }`}
@@ -68,6 +70,6 @@ const ProductCard = ({ product }) => {
       </button>
     </div>
   );
-};
+});
 
 export default ProductCard;
