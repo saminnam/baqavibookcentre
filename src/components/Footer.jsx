@@ -38,7 +38,11 @@ const Footer = () => {
               <img
                 src={logo}
                 alt="baqavi-book-centre-logo"
-                className="w-[80px] md:w-[120px] filter invert brightness-0"
+                width={486}
+                height={415}
+                loading="lazy"
+                decoding="async"
+                className="w-[80px] md:w-[120px] h-auto filter invert brightness-0"
               />
             </Link>
             <div>

@@ -4,6 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { Plus, Star, Filter } from "lucide-react";
 import ProductCardSkeleton from "../skeleton-loader/ProductCardSkeleton";
 import ProductFilter from "./ProductFilter";
+import { cdnImg } from "../utils/cloudinary";
 
 const ProductListPage = () => {
   const [searchParams] = useSearchParams();
@@ -123,10 +124,11 @@ const ProductListPage = () => {
                       <Link to={`/product/${product.slug}`}>
                         <div className="relative overflow-hidden rounded">
                           <img
-                            src={product.image}
+                            src={cdnImg(product.image, 640)}
                             alt={product.name}
                             loading="lazy"
-                            className={`w-full transition-transform duration-300 object-cover rounded ${
+                            decoding="async"
+                            className={`w-full aspect-[13/14] transition-transform duration-300 object-cover rounded ${
                               isHidden
                                 ? "blur-[2px] opacity-70 scale-[1.02]"
                                 : "group-hover:scale-110"

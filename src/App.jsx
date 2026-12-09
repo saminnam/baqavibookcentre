@@ -10,6 +10,7 @@ import FloatingMenu from "./components/FloatingMenu";
 import Home from "./pages/home/Home";
 import Footer from "./components/Footer";
 import ToastNotification from "./modals/ToastNotification";
+import ConfirmDialogHost from "./components/ConfirmDialogHost";
 import { StoreContext } from "./context/StoreContext";
 import { useContext } from "react";
 
@@ -67,6 +68,7 @@ const App = () => {
       <Footer />
       <FloatingMenu />
       <ToastNotification />
+      <ConfirmDialogHost />
     </>
   );
 };

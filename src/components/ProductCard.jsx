@@ -1,6 +1,7 @@
 import React, { useContext } from "react";
 import { StoreContext } from "../context/StoreContext";
 import { Link } from "react-router-dom";
+import { cdnImg } from "../utils/cloudinary";
 
 // Memoized: product cards re-render only when their own product/cart state changes
 const ProductCard = React.memo(({ product }) => {
@@ -13,7 +14,7 @@ const ProductCard = React.memo(({ product }) => {
       <Link to={`/product/${product.slug || product._id}`}>
         <div className="relative">
           <img
-            src={product.image}
+            src={cdnImg(product.image, 640)}
             alt={product.name}
             loading="lazy"
             decoding="async"

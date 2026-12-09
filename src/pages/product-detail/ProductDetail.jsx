@@ -7,6 +7,7 @@ import { ShoppingCart } from "lucide-react";
 import RelatedProducts from "../../components/RelatedProducts";
 import GlobalHero from "../../components/GlobalHero";
 import ShareButton from "../../components/ShareButton";
+import { cdnImg } from "../../utils/cloudinary";
 
 const ProductDetail = () => {
   const { slug } = useParams();
@@ -52,8 +53,10 @@ const ProductDetail = () => {
               {product.images?.map((img, index) => (
                 <img
                   key={index}
-                  src={img}
+                  src={cdnImg(img, 200)}
                   alt="thumbnail"
+                  loading="lazy"
+                  decoding="async"
                   onClick={() => setSelectedImg(img)}
                   className={`w-20 h-20 object-cover rounded-md border-2 cursor-pointer ${
                     selectedImg === img
@@ -67,8 +70,10 @@ const ProductDetail = () => {
             <div className="flex-1">
               <div className="relative rounded-lg overflow-hidden">
                 <img
-                  src={selectedImg}
+                  src={cdnImg(selectedImg, 1200)}
                   alt={product.name}
+                  fetchPriority="high"
+                  decoding="async"
                   className={`w-full rounded-lg object-contain transition ${
                     product?.status === "inactive"
                       ? "blur-[2px] opacity-70 scale-[1.02]"

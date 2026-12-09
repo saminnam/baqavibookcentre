@@ -3,6 +3,7 @@ import { StoreContext } from "../../context/StoreContext";
 import { Link, useNavigate } from "react-router-dom";
 import { Trash2, Minus, Plus } from "lucide-react";
 import GlobalHero from "../../components/GlobalHero";
+import { cdnImg } from "../../utils/cloudinary";
 
 const CartPage = () => {
   const {
@@ -55,8 +56,10 @@ const CartPage = () => {
                     <div className="flex items-start gap-3 mb-4">
                       <Link to={`/product/${product.slug}`}>
                         <img
-                          src={product.image}
+                          src={cdnImg(product.image, 200)}
                           alt={product.name}
+                          loading="lazy"
+                          decoding="async"
                           className="w-16 h-16 object-cover rounded-md border border-gray-300"
                         />
                       </Link>
@@ -114,8 +117,10 @@ const CartPage = () => {
                     <div className="col-span-2 flex items-center gap-4">
                       <Link to={`/product/${product.slug}`}>
                         <img
-                          src={product.image}
+                          src={cdnImg(product.image, 200)}
                           alt={product.name}
+                          loading="lazy"
+                          decoding="async"
                           className="w-20 h-20 object-cover rounded-md border border-gray-300"
                         />
                       </Link>

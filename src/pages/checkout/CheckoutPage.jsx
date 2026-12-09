@@ -22,6 +22,7 @@ import {
   Loader2,
 } from "lucide-react";
 import OrderSuccessPopup from "../../modals/OrderSuccessPopup";
+import { cdnImg } from "../../utils/cloudinary";
 
 const CheckoutPage = () => {
   /* ---------------- CONTEXT ---------------- */
@@ -492,7 +493,7 @@ const CheckoutPage = () => {
                   <div className="relative shrink-0">
                     {item.image ? (
                       <img
-                        src={item.image}
+                        src={cdnImg(item.image, 200)}
                         alt={item.name}
                         loading="lazy"
                         className="w-14 h-14 object-cover rounded-xl border border-gray-200"

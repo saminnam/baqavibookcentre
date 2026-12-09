@@ -7,6 +7,7 @@ import "swiper/css/navigation";
 import { useContext } from "react";
 import { StoreContext } from "../context/StoreContext";
 import ProductCardSkeleton from "../skeleton-loader/ProductCardSkeleton";
+import { cdnImg } from "../utils/cloudinary";
 
 const RelatedProducts = ({ category, currentProductId }) => {
   const { product_list, addToCart, loading } = useContext(StoreContext);
@@ -56,9 +57,11 @@ const RelatedProducts = ({ category, currentProductId }) => {
                       <Link to={`/product/${item.slug}`}>
                         <div className="overflow-hidden">
                           <img
-                            src={item.image}
+                            src={cdnImg(item.image, 640)}
                             alt={item.name}
-                            className="w-full transition-transform duration-300 group-hover:scale-110 object-cover rounded"
+                            loading="lazy"
+                            decoding="async"
+                            className="w-full aspect-[13/14] transition-transform duration-300 group-hover:scale-110 object-cover rounded"
                           />
                         </div>
                       </Link>

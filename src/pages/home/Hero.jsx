@@ -1,11 +1,11 @@
 import React, { lazy, Suspense, useEffect, useRef, useState } from "react";
 import axiosInstance from "../../api/axiosInstance";
+import { cdnImg } from "../../utils/cloudinary";
 
 // Swiper-based panel is below-the-fold / desktop-only: defer its chunk
 const OfferHeroSection = lazy(() => import("./OfferHeroSection"));
 
 const Hero = () => {
-  const [isMobile, setIsMobile] = useState(false);
   const slidesRef = useRef(null);
   const indicatorsRef = useRef([]);
   const [current, setCurrent] = useState(0);
@@ -33,14 +33,6 @@ const Hero = () => {
 
   useEffect(() => {
     fetchHeroSlides();
-  }, []);
-
-  // Detect screen size
-  useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < 768);
-    handleResize();
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
   }, []);
 
   const goToSlide = (index) => {
@@ -151,14 +143,22 @@ const Hero = () => {
             >
               {heroSlides.map((slide, index) => (
                 <div className="slide" key={slide._id}>
-                  <img
-                    src={isMobile ? slide.mobileImg : slide.desktopImg}
-                    alt={slide.title}
-                    loading={index === 0 ? "eager" : "lazy"}
-                    fetchPriority={index === 0 ? "high" : "auto"}
-                    decoding="async"
-                    className="object-contain h-full md:h-[500px]"
-                  />
+                  <picture>
+                    {slide.mobileImg && (
+                      <source
+                        media="(max-width: 767px)"
+                        srcSet={cdnImg(slide.mobileImg, 800)}
+                      />
+                    )}
+                    <img
+                      src={cdnImg(slide.desktopImg || slide.mobileImg, 1600)}
+                      alt={slide.title}
+                      loading={index === 0 ? "eager" : "lazy"}
+                      fetchPriority={index === 0 ? "high" : "auto"}
+                      decoding="async"
+                      className="w-full aspect-[2/1] md:aspect-none md:h-[500px]"
+                    />
+                  </picture>
                 </div>
               ))}
             </div>

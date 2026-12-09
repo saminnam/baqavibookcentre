@@ -113,6 +113,8 @@ const ExploreCategory = () => {
                           className="w-full h-full rounded-lg transition-transform duration-300 group-hover:scale-105 object-cover"
                           src={getCategoryImage(category)}
                           alt={getCategoryName(category)}
+                          loading="lazy"
+                          decoding="async"
                         />
                       )}
                     </div>

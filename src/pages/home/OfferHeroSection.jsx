@@ -5,6 +5,7 @@ import { Autoplay } from "swiper/modules";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import axiosInstance from "../../api/axiosInstance";
+import { cdnImg } from "../../utils/cloudinary";
 
 const OfferHeroSection = () => {
   const [heroOfferSlides, setHeroOfferSlides] = useState([]);
@@ -92,8 +93,10 @@ const OfferHeroSection = () => {
 
                 <div className="w-[35%] overflow-hidden group-hover:scale-110 transition-animation">
                   <img
-                    src={item.img}
+                    src={cdnImg(item.img, 600)}
                     alt={item.title}
+                    loading="lazy"
+                    decoding="async"
                     className="object-cover h-[145px]"
                   />
                 </div>

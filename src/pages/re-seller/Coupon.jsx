@@ -1,5 +1,6 @@
 import axios from "axios";
 import { useState } from "react";
+import { showToast } from "../../modals/ToastNotification";
 
 export default function Coupon() {
   const [coupon, setCoupon] = useState("");
@@ -14,7 +15,7 @@ export default function Coupon() {
         }
       }
     );
-    alert("Coupon verified");
+    showToast("Coupon verified");
   };
 
   return (

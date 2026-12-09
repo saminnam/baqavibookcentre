@@ -4,6 +4,7 @@ import { Navigation, Autoplay } from "swiper/modules";
 import { MoveLeft, MoveRight, Loader2, Plus, Star } from "lucide-react";
 import { Link } from "react-router-dom";
 import { StoreContext } from "../../context/StoreContext";
+import { cdnImg } from "../../utils/cloudinary";
 
 // Ensure Swiper styles are imported in your project
 import "swiper/css";
@@ -81,10 +82,11 @@ const CategorySwiperSection = () => {
                       <Link to={`/product/${product.slug}`}>
                         <div className="overflow-hidden">
                           <img
-                            src={product.image}
+                            src={cdnImg(product.image, 640)}
                             alt={product.name}
                             loading="lazy"
-                            className={`w-full transition-transform duration-300 object-cover rounded ${
+                            decoding="async"
+                            className={`w-full aspect-[13/14] transition-transform duration-300 object-cover rounded ${
                               product?.status === "inactive"
                                 ? "blur-[2px] opacity-70 scale-[1.02]"
                                 : "group-hover:scale-110"

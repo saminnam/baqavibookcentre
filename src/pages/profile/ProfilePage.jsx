@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useProfile } from "../../context/ProfileContext";
 import { User, Mail, Phone, MapPin, Building, Hash } from "lucide-react";
+import { showToast } from "../../modals/ToastNotification";
+import { confirmDelete } from "../../utils/confirmDialog";
 
 const ProfilePage = () => {
   const { profile, updateProfile, deleteProfile } = useProfile();
@@ -24,17 +26,18 @@ const ProfilePage = () => {
     try {
       await updateProfile(form);
       setEditing(false);
-      alert("Profile updated successfully 🎉");
+      showToast("Profile updated successfully");
     } catch (err) {
       console.error(err);
-      alert("Failed to update profile ❌");
+      showToast("Failed to update profile", "error");
     } finally {
       setLoading(false);
     }
   };
 
   const handleDelete = async () => {
-    if (!window.confirm("Are you sure you want to delete your profile?")) return;
+    const ok = await confirmDelete("Are you sure you want to delete your profile? This cannot be undone.");
+    if (!ok) return;
     try {
       await deleteProfile();
       setForm({
@@ -46,10 +49,10 @@ const ProfilePage = () => {
         postalCode: "",
       });
       setEditing(false);
-      alert("Profile deleted successfully 🗑️");
+      showToast("Profile deleted successfully");
     } catch (err) {
       console.error(err);
-      alert("Failed to delete profile ❌");
+      showToast("Failed to delete profile", "error");
     }
   };
 

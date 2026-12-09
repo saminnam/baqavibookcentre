@@ -4,6 +4,7 @@ import axiosInstance from "../api/axiosInstance";
 import { toast } from "react-toastify";
 
 import { AuthContext } from "./AuthContext";
+import { confirmDelete } from "../utils/confirmDialog";
 
 export const StoreContext = createContext(null);
 
@@ -158,14 +159,14 @@ const StoreContextProvider = (props) => {
     toast.error(`${product.name} removed!`);
   }, [saveCartToBackend]);
 
-  const clearCart = useCallback(() => {
-    if (window.confirm("Clear entire cart?")) {
-      const updated = {};
-      setCartItems(updated);
-      localStorage.removeItem("cartItems");
-      saveCartToBackend(updated);
-      toast.info("Cart cleared");
-    }
+  const clearCart = useCallback(async () => {
+    const ok = await confirmDelete("Are you sure you want to clear the entire cart?");
+    if (!ok) return;
+    const updated = {};
+    setCartItems(updated);
+    localStorage.removeItem("cartItems");
+    saveCartToBackend(updated);
+    toast.info("Cart cleared");
   }, [saveCartToBackend]);
 
   const getTotalCartAmount = useCallback(() => {

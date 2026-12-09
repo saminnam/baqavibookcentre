@@ -260,7 +260,9 @@ const Navbar = () => {
             <img
               src={logo}
               alt="baqavi-book-centre-logo"
-              className="w-[80px] md:w-[105px]"
+              width={486}
+              height={415}
+              className="w-[80px] md:w-[105px] h-auto"
             />
           </Link>
           <nav className="hidden uppercase lg:flex justify-center gap-10 text-white text-sm font-medium">
